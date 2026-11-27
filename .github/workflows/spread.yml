@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: "0 */6 * * *"      # 00, 06, 12, 18 UTC (GitHub puo' partire con qualche minuto di ritardo)
   workflow_dispatch:           # avvio manuale dalla pagina Actions
+    inputs:
+      minuti:
+        description: "Durata della registrazione in minuti"
+        default: "345"
 
 permissions:
   contents: write
@@ -25,7 +29,7 @@ jobs:
           python-version: "3.12"
       - run: pip install websockets
       - name: Registra gli spread
-        run: python spread_monitor.py --minuti 345 --simboli NDX100,SPX500,GER30 --cartella dati
+        run: python spread_monitor.py --minuti ${{ github.event.inputs.minuti || '345' }} --simboli NDX100,SPX500,GER30 --cartella dati
       - name: Salva i dati nel repository
         run: |
           git config user.name "spread-bot"
