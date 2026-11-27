@@ -1,0 +1,35 @@
+# Registra gli spread FundedNext H24 senza PC acceso (GitHub Actions, gratuito sui repository pubblici).
+# Ogni 6 ore parte un lavoro che registra per ~5 ore e 50 minuti e salva i CSV nel repository.
+name: spread FundedNext
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"      # 00, 06, 12, 18 UTC (GitHub puo' partire con qualche minuto di ritardo)
+  workflow_dispatch:           # avvio manuale dalla pagina Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spread
+  cancel-in-progress: false
+
+jobs:
+  registra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install websockets
+      - name: Registra gli spread
+        run: python spread_monitor.py --minuti 345 --simboli NDX100,SPX500,GER30 --cartella dati
+      - name: Salva i dati nel repository
+        run: |
+          git config user.name "spread-bot"
+          git config user.email "spread-bot@users.noreply.github.com"
+          git add dati
+          git commit -m "Spread $(date -u +%Y-%m-%dT%H:%M)" || exit 0
+          git pull --rebase && git push
