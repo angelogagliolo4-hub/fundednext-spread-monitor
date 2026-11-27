@@ -1,5 +1,6 @@
 # Registra gli spread FundedNext H24 senza PC acceso (GitHub Actions, gratuito sui repository pubblici).
-# Ogni 6 ore parte un lavoro che registra per ~5 ore e 50 minuti e salva i CSV nel repository.
+# Ogni lavoro registra per ~5 ore e 45 minuti, salva i CSV e avvia da solo il lavoro successivo (catena continua).
+# Il cron ogni 6 ore resta solo come riserva: GitHub a volte salta gli avvii programmati.
 name: spread FundedNext
 
 on:
@@ -13,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write              # serve per avviare il lavoro successivo
 
 concurrency:
   group: spread
@@ -37,3 +39,8 @@ jobs:
           git add dati
           git commit -m "Spread $(date -u +%Y-%m-%dT%H:%M)" || exit 0
           git pull --rebase && git push
+      - name: Avvia il lavoro successivo
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run spread.yml -R ${{ github.repository }} --ref main
